@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>로또 1등 되면 뭘 살 수 있을까?</title>
+    <meta name="description" content="최근 50회 로또 1등 세후 평균으로 우리 동네 아파트와 차를 어디까지 살 수 있는지 봅니다." />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="ko_KR" />
+    <meta property="og:title" content="로또 1등 되면 뭘 살 수 있을까?" />
+    <meta property="og:description" content="1등 1개부터 5개까지, 우리 동네 아파트와 차를 어디까지 살 수 있는지 확인해 보세요." />
+    <meta property="og:url" content="%VITE_SITE_URL%/" />
+    <meta property="og:image" content="%VITE_SITE_URL%/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;600&display=swap" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body data-n="1">
+    <header class="hero">
+      <h1>로또 1등 되면 뭘 살 수 있을까?</h1>
+      <p id="summary" class="summary">당첨금을 불러오는 중입니다.</p>
+    </header>
+
+    <div id="picker" class="picker" role="group" aria-label="1등 당첨 개수"></div>
+
+    <main>
+      <section class="apartments" aria-labelledby="apt-title">
+        <h2 id="apt-title" tabindex="-1">아파트</h2>
+        <div class="controls">
+          <label>시·도 <select id="sido"></select></label>
+          <label id="sigungu-label">시·군·구 <select id="sigungu"></select></label>
+        </div>
+        <div class="views" role="group" aria-label="보기 방식">
+          <button type="button" data-view="buy">살 수 있는 곳</button>
+          <button type="button" data-view="all">지역 전체</button>
+        </div>
+        <div id="apartments" aria-live="polite"></div>
+      </section>
+
+      <section class="cars" aria-labelledby="car-title">
+        <h2 id="car-title">차량</h2>
+        <div id="cars"></div>
+      </section>
+    </main>
+
+    <div class="share">
+      <button id="share" type="button">이 결과 링크 복사</button>
+      <span id="share-status" role="status"></span>
+    </div>
+
+    <footer>
+      <h2>계산 방법과 출처</h2>
+      <ul>
+        <li>회차마다 1인당 1등 당첨금에서 세금(3억 원까지 22%, 초과분 33%)을 뺀 뒤 50회를 평균했습니다.</li>
+        <li>아파트는 실제 거래된 가격이며 현재 매물 가격이 아닙니다. 최근 1년 거래에서 면적별로 가장 최근 가격을 썼고, 취소된 거래와 직거래는 뺐습니다.</li>
+        <li>최근 1년간 거래가 없는 단지는 나오지 않습니다.</li>
+        <li>차량은 시작 가격입니다. 하이퍼카는 해외 가격을 원화로 바꾼 값입니다.</li>
+        <li>취득세, 중개 수수료, 차량 등록비는 포함하지 않았습니다.</li>
+        <li>재미로 보는 자료이며 투자나 구매를 권하지 않습니다.</li>
+      </ul>
+      <p>출처: 동행복권, 국토교통부 아파트 매매 실거래가, 각 차량 이름에 연결된 페이지</p>
+      <p id="freshness"></p>
+    </footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
