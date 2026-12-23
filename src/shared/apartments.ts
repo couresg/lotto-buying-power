@@ -7,8 +7,6 @@ export const MAX_WINS = 5
 export interface UnitRow {
   unit: Unit
   affordable: boolean
-  /** 선택한 금액으로 살 수 있는 채 수 */
-  count: number
   /** 선택한 금액에서 더 필요한 돈(원). 살 수 있으면 0 */
   shortage: number
 }
@@ -28,7 +26,6 @@ export function listGroups(complexes: Complex[], average: number, n: number, vie
       .map((unit) => ({
         unit,
         affordable: unit.price <= budget,
-        count: Math.floor(budget / unit.price),
         shortage: Math.max(0, unit.price - budget),
       }))
     if (units.length > 0) groups.push({ complex, units })
@@ -42,9 +39,9 @@ export function listGroups(complexes: Complex[], average: number, n: number, vie
   )
 }
 
-export function unitLabel({ affordable, count, shortage }: Omit<UnitRow, 'unit'>): string {
-  if (!affordable) return `${formatWon(shortage)} 더 필요`
-  return count > 1 ? `${count.toLocaleString('ko-KR')}채 살 수 있음` : '살 수 있음'
+/** 못 사는 평형에만 문구가 있다. */
+export function unitLabel({ affordable, shortage }: Omit<UnitRow, 'unit'>): string | null {
+  return affordable ? null : `${formatWon(shortage)} 더 필요`
 }
 
 /** 단지가 아니라 평형으로 센다. 목록의 표시와 같은 기준이다. */

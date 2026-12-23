@@ -49,12 +49,13 @@ const UNITS_SHOWN = 6
 
 function unitRow(row: UnitRow): HTMLElement {
   const { unit, affordable } = row
+  const label = unitLabel(row)
   const [year, month] = unit.ym.split('-')
   return h('li', { className: affordable ? '' : 'short' },
     h('span', { className: 'size' }, `${formatPyeong(unit.area)} (${unit.area}㎡)`),
     h('span', { className: 'price' }, formatPrice(unit.price)),
     h('span', { className: 'detail' }, `${unit.floor}층, ${year}년 ${Number(month)}월 거래`),
-    h('span', { className: 'tag' }, unitLabel(row)))
+    label ? h('span', { className: 'tag' }, label) : null)
 }
 
 function complexRow({ complex, units }: Group): HTMLElement {
