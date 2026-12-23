@@ -8,8 +8,8 @@ export interface UnitRow {
   affordable: boolean
   /** 선택한 금액으로 살 수 있는 채 수 */
   count: number
-  /** 필요한 1등 당첨 개수. 5를 넘을 수 있다 */
-  needed: number
+  /** 고른 개수에서 더 필요한 1등 당첨 개수. 살 수 있으면 0 */
+  more: number
 }
 
 export interface Group {
@@ -28,7 +28,7 @@ export function listGroups(complexes: Complex[], average: number, n: number, vie
         unit,
         affordable: unit.price <= budget,
         count: Math.floor(budget / unit.price),
-        needed: Math.ceil(unit.price / average),
+        more: Math.max(0, Math.ceil(unit.price / average) - n),
       }))
     if (units.length > 0) groups.push({ complex, units })
   }
@@ -41,8 +41,8 @@ export function listGroups(complexes: Complex[], average: number, n: number, vie
   )
 }
 
-export function unitLabel({ affordable, count, needed }: Omit<UnitRow, 'unit'>): string {
-  if (!affordable) return `${needed.toLocaleString('ko-KR')}개 필요`
+export function unitLabel({ affordable, count, more }: Omit<UnitRow, 'unit'>): string {
+  if (!affordable) return `${more.toLocaleString('ko-KR')}개 더 필요`
   return count > 1 ? `${count.toLocaleString('ko-KR')}채 살 수 있음` : '살 수 있음'
 }
 

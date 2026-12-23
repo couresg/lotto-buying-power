@@ -123,10 +123,8 @@ select { width: 100%; min-height: 48px; padding: 0 12px; border: 1px solid var(-
 .units .price { font-size: 1.15rem; }
 /* 못 사는 평형. 읽을 수 있는 대비는 유지한다 */
 .short, .short .tag { color: var(--soft); }
-.short .ball { color: var(--ink); }
 summary { min-height: 44px; display: flex; align-items: center; color: var(--soft); font-size: 0.9rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 details[open] summary { display: none; }
-.tag .ball { width: 24px; font-size: 0.9rem; }
 
 .pages { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; margin-top: 20px; }
 .pages button, .pages span { min-width: 40px; min-height: 44px; display: grid; place-items: center; padding: 0 6px; border: 0; border-radius: 6px; background: none; }
