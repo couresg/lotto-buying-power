@@ -1,4 +1,4 @@
-import { affordability, cheapest, listRows, MAX_WINS, paginate, type Row } from './shared/apartments.ts'
+import { affordability, cheapest, listGroups, MAX_WINS, paginate, unitLabel, type Group, type UnitRow } from './shared/apartments.ts'
 import { pickCars, type CarPick } from './shared/cars.ts'
 import { formatPrice, formatPyeong, formatWon } from './shared/format.ts'
 import type { ApartmentFile, Car, LottoFile } from './shared/types.ts'
@@ -44,19 +44,31 @@ export function renderSummary(lotto: LottoFile, n: number): Child[] {
   ]
 }
 
-function apartmentRow({ complex, unit, count, needed }: Row, view: State['view'], showCount: boolean): HTMLElement {
-  const tag = h('span', { className: 'tag' })
-  if (view === 'all') {
-    if (needed === null) tag.append('5개로도 부족')
-    else tag.append(ball(needed), `로또 1등 ${needed}개 필요`)
-  } else if (showCount) tag.append(`${count.toLocaleString('ko-KR')}채 가능`)
+/** 한 단지에서 처음부터 보여주는 평형 수 */
+const UNITS_SHOWN = 6
+
+function unitRow(row: UnitRow): HTMLElement {
+  const { unit, affordable, needed } = row
   const [year, month] = unit.ym.split('-')
-  return h('li', null,
-    h('span', { className: 'name' }, complex.name),
+  return h('li', { className: affordable ? '' : 'short' },
+    h('span', { className: 'size' }, `${formatPyeong(unit.area)} (${unit.area}㎡)`),
     h('span', { className: 'price' }, formatPrice(unit.price)),
-    h('span', { className: 'detail' },
-      `${complex.dong}, ${unit.area}㎡(${formatPyeong(unit.area)}) ${unit.floor}층, ${year}년 ${Number(month)}월 거래`),
-    tag)
+    h('span', { className: 'detail' }, `${unit.floor}층, ${year}년 ${Number(month)}월 거래`),
+    h('span', { className: 'tag' }, !affordable && needed <= MAX_WINS ? ball(needed) : null, unitLabel(row)))
+}
+
+function complexRow({ complex, units }: Group): HTMLElement {
+  const rest = units.slice(UNITS_SHOWN)
+  return h('li', { className: 'complex' },
+    h('div', { className: 'title' },
+      h('span', { className: 'name' }, complex.name),
+      h('span', { className: 'detail' }, complex.dong)),
+    h('ul', { className: 'units' }, ...units.slice(0, UNITS_SHOWN).map(unitRow)),
+    rest.length > 0
+      ? h('details', null,
+          h('summary', null, `평형 ${rest.length}개 더 보기`),
+          h('ul', { className: 'units' }, ...rest.map(unitRow)))
+      : null)
 }
 
 function pageNumbers(page: number, pages: number): (number | '...')[] {
@@ -99,20 +111,21 @@ export function renderApartments(
   if (file.sample) nodes.push(h('p', { className: 'sample' }, '예시 데이터입니다. 실제 아파트와 가격이 아닙니다.'))
   if (complexes.length === 0) return { nodes: [...nodes, message('최근 1년 거래 없음')], page: 1 }
 
-  const { affordable, total, label } = affordability(complexes, budget)
-  const everything = affordable === total
-  const totals = `${total.toLocaleString('ko-KR')}개 단지 중 ${affordable.toLocaleString('ko-KR')}개`
+  const count = affordability(complexes, budget)
+  const [homes, total, affordable] = [count.complexes, count.total, count.affordable].map((v) => v.toLocaleString('ko-KR'))
   nodes.push(h('p', { className: 'lead' },
-    everything ? `이 지역은 다 살 수 있어요 (${total.toLocaleString('ko-KR')}개 단지)` : `1등 ${n}개로 ${totals}, ${label}를 살 수 있어요`))
+    count.affordable === count.total
+      ? `이 지역은 다 살 수 있어요 (${homes}개 단지, ${total}개 평형)`
+      : `${homes}개 단지, ${total}개 평형 중 ${affordable}개(${count.label})를 살 수 있어요`))
 
-  const { items, page, pages } = paginate(listRows(complexes, average, n, view), state.page)
+  const { items, page, pages } = paginate(listGroups(complexes, average, n, view), state.page)
   if (items.length === 0) {
     const low = cheapest(complexes)!
     nodes.push(message(
       `가장 싼 곳은 ${low.complex.name} ${low.unit.area}㎡, ${formatPrice(low.unit.price)}입니다. ${formatWon(low.unit.price - budget)} 부족해요.`))
     return { nodes, page }
   }
-  nodes.push(h('ol', { className: 'rows', start: (page - 1) * 10 + 1 }, ...items.map((r) => apartmentRow(r, view, everything))))
+  nodes.push(h('ol', { className: 'rows', start: (page - 1) * 10 + 1 }, ...items.map(complexRow)))
   const nav = renderPages(page, pages, onPage)
   if (nav) nodes.push(nav)
   return { nodes, page }
