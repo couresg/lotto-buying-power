@@ -100,6 +100,7 @@ function draw(regionChanged: boolean) {
 }
 
 function update(change: Partial<State>) {
+  if (!state) return
   const next = { ...state, ...change }
   if (toSearch(next) === toSearch(state)) return
   const regionChanged = next.region !== state.region
@@ -140,7 +141,7 @@ async function start() {
     $('summary').replaceChildren(message('당첨금을 불러오지 못했습니다.', start))
     return
   }
-  state = parseState(location.search, new Set())
+  state = parseState(location.search, null)
   drawFreshness()
   await Promise.all([loadCars(), loadRegions()])
 }
@@ -153,7 +154,7 @@ for (const button of views) {
 window.addEventListener('popstate', () => {
   if (!state) return
   const before = state.region
-  state = parseState(location.search, new Set(regions.map((r) => r.id)))
+  state = parseState(location.search, regions.length ? new Set(regions.map((r) => r.id)) : null)
   draw(state.region !== before)
 })
 $('share').addEventListener('click', async () => {

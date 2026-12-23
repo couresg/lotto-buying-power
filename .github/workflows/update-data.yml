@@ -29,6 +29,8 @@ jobs:
       - name: 당첨금과 실거래가 수집
         id: collect
         continue-on-error: true
+        # 여기서 멈춰도 아래 저장 단계는 실행되어 받은 자료가 남는다.
+        timeout-minutes: 70
         env:
           MOLIT_API_KEY: ${{ secrets.MOLIT_API_KEY }}
         run: npm run collect

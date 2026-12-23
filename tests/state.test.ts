@@ -14,3 +14,8 @@ test('주소로 바꿨다가 되돌리면 같다', () => {
   const state = { n: 3, region: '41150', view: 'all', page: 4 } as const
   expect(parseState(toSearch(state), ids)).toEqual(state)
 })
+
+test('지역 목록을 받기 전에는 공유받은 지역을 그대로 지킨다', () => {
+  expect(parseState('?n=2&region=41150', null).region).toBe('41150')
+  expect(parseState('?region=<b>', null).region).toBe('11680')
+})

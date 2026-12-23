@@ -28,8 +28,17 @@ export function checkRelease(dataDir: string): string[] {
   return problems
 }
 
+/** 주소가 없으면 공유 미리보기 이미지가 나오지 않는다. */
+export function checkSiteUrl(url: string | undefined): string[] {
+  if (url && /^https:\/\/[^/]+$/.test(url)) return []
+  return ['환경 변수 VITE_SITE_URL에 https://로 시작하고 /로 끝나지 않는 사이트 주소를 넣어 주세요']
+}
+
 if (import.meta.main) {
-  const problems = checkRelease(fileURLToPath(new URL('../public/data', import.meta.url)))
+  const problems = [
+    ...checkSiteUrl(process.env.VITE_SITE_URL),
+    ...checkRelease(fileURLToPath(new URL('../public/data', import.meta.url))),
+  ]
   if (problems.length) {
     console.error(`배포할 수 없습니다(${problems.length}건):`)
     for (const p of problems.slice(0, 10)) console.error(`- ${p}`)

@@ -91,3 +91,21 @@ test('세 번 실패하면 키 없는 메시지로 오류', async () => {
   expect(error.message).toContain('11680')
   expect(`${error.message}${error.stack}${String(error.cause)}`).not.toContain('secret')
 })
+
+test('잠깐의 호출 제한은 다시 시도하고, 계속되면 한도 초과로 본다', async () => {
+  const once = client([() => new Response('', { status: 429 }), () => new Response(body([item()]))])
+  expect(await once.get('11680', '202611')).toHaveLength(1)
+  const always = client([() => new Response('', { status: 429 })])
+  await expect(always.get('11680', '202611')).rejects.toThrow(QuotaError)
+  expect(always.urls).toHaveLength(3)
+})
+
+test('HTTP 200으로 온 일시적인 오류 코드도 다시 시도한다', async () => {
+  const { get, urls } = client([() => new Response(body([], 0, '04')), () => new Response(body([item()]))])
+  expect(await get('11680', '202611')).toHaveLength(1)
+  expect(urls).toHaveLength(2)
+})
+
+test('0원 이하 거래는 받지 않는다', () => {
+  expect(() => parseDeals(body([item({ dealAmount: '0' })]))).toThrow('dealAmount')
+})

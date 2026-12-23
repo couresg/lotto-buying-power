@@ -5,9 +5,10 @@ import type { ApartmentFile, LottoFile, Region } from '../src/shared/types.ts'
 import { dealsForRegion, toComplexes } from './lib/aggregate.ts'
 import { fetchDraws, nextLottoFile } from './lib/lotto-source.ts'
 import { createMolit, QuotaError, type Deal } from './lib/molit.ts'
-import { expectedLatestDraw, lastSundayStart, recentMonths } from './lib/time.ts'
+import { expectedLatestDraw, lastSundayStart, oneYearAgo, recentMonths } from './lib/time.ts'
 
-const MONTHS = 12
+/** 1년 전 날짜가 달 중간이어도 빠지지 않게 13개 달을 조회한다. */
+const MONTHS = 13
 const CONCURRENCY = 4
 
 interface Options {
@@ -64,6 +65,7 @@ async function collectApartments({ dataDir, now, fetcher, key }: Options): Promi
   const getDeals = createMolit(key, fetcher)
   const cache = new Map<string, Promise<Deal[]>>()
   const months = recentMonths(now, MONTHS)
+  const since = oneYearAgo(now)
   const load = async (codes: string[]): Promise<Deal[]> => {
     const deals: Deal[] = []
     for (const code of codes) {
@@ -87,8 +89,9 @@ async function collectApartments({ dataDir, now, fetcher, key }: Options): Promi
       }
       try {
         const deals = dealsForRegion(region, await load(region.codes), await load(region.legacyCodes))
-        const complexes = toComplexes(deals)
-        if (complexes.length === 0 && prev && !prev.sample && prev.complexes.length > 0) {
+        const complexes = toComplexes(deals.filter((d) => d.date >= since))
+        const hadRecent = prev?.complexes.some((c) => c.units.some((u) => u.ym > since.slice(0, 7)))
+        if (complexes.length === 0 && hadRecent && !prev?.sample) {
           throw new Error('거래가 있던 지역인데 0건을 받았습니다')
         }
         const file: ApartmentFile = { regionId: region.id, updatedAt: now.toISOString(), complexes }

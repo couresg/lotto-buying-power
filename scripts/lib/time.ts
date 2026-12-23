@@ -22,3 +22,10 @@ export function recentMonths(now: Date, count: number): string[] {
     new Date(Date.UTC(kst.getUTCFullYear(), kst.getUTCMonth() - i, 1)).toISOString().slice(0, 7).replace('-', ''),
   )
 }
+
+/** 1년 전 날짜(YYYY-MM-DD). 이 날부터의 거래를 최근 1년으로 본다. */
+export function oneYearAgo(now: Date): string {
+  const kst = new Date(now.getTime() + KST)
+  kst.setUTCFullYear(kst.getUTCFullYear() - 1)
+  return kst.toISOString().slice(0, 10)
+}

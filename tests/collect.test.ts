@@ -36,7 +36,7 @@ const aptPath = (id: string) => join(dir, 'apartments', `${id}.json`)
 const readApt = async (id: string): Promise<ApartmentFile> => JSON.parse(await readFile(aptPath(id), 'utf8'))
 const writeApt = (id: string, updatedAt: string, extra: Partial<ApartmentFile> = {}) =>
   writeFile(aptPath(id), JSON.stringify({
-    regionId: id, updatedAt, complexes: [{ name: '옛', dong: '동', jibun: '1', units: [] }], ...extra,
+    regionId: id, updatedAt, complexes: [{ name: '옛', dong: '동', jibun: '1', units: [{ area: 84, price: 1, floor: 1, ym: '2026-06' }] }], ...extra,
   }))
 
 function web(opts: { lotto?: () => Response; apt?: (code: string, ym: string) => Response } = {}) {
@@ -53,12 +53,12 @@ function web(opts: { lotto?: () => Response; apt?: (code: string, ym: string) =>
 }
 const run = (fetcher: typeof fetch, key: string | undefined = 'k') => collect({ dataDir: dir, now, fetcher, key })
 
-test('당첨금과 지역별 12개월 거래를 저장한다', async () => {
+test('당첨금과 지역별 1년 거래를 저장한다', async () => {
   await setRegions('11111')
   const { fetcher, aptCalls } = web()
   expect(await run(fetcher)).toEqual({ lottoOk: true, failedRegions: [] })
   expect(JSON.parse(await readFile(join(dir, 'lotto.json'), 'utf8')).netAverage).toBe(1_483_284_116)
-  expect(aptCalls).toHaveLength(12)
+  expect(aptCalls).toHaveLength(13)
   expect(await readApt('11111')).toMatchObject({ regionId: '11111', updatedAt: now.toISOString() })
   expect((await readApt('11111')).complexes.map((c) => c.name)).toEqual(['새'])
   expect((await readdir(join(dir, 'apartments')))).toEqual(['11111.json'])
@@ -149,7 +149,29 @@ test('여러 지역이 함께 쓰는 옛 코드는 한 번만 조회한다', asy
   await writeFile(join(dir, 'regions.json'), JSON.stringify([shared('11111', '동'), shared('22222', '없는동')]))
   const { fetcher, aptCalls } = web({ apt: (code) => new Response(xml(code === '99999' ? ['옛코드'] : [])) })
   await run(fetcher)
-  expect(aptCalls.filter((c) => c.startsWith('99999'))).toHaveLength(12)
+  expect(aptCalls.filter((c) => c.startsWith('99999'))).toHaveLength(13)
   expect((await readApt('11111')).complexes).toHaveLength(1)
   expect((await readApt('22222')).complexes).toHaveLength(0)
+})
+
+test('1년이 지난 거래는 빼고, 1년이 안 된 거래는 첫 달까지 넣는다', async () => {
+  await setRegions('11111')
+  const on = (name: string, day: number) =>
+    xml([name]).replace('<dealMonth>12</dealMonth><dealDay>1</dealDay>', `<dealMonth>12</dealMonth><dealDay>${day}</dealDay>`)
+      .replace('<dealYear>2026</dealYear>', '<dealYear>2025</dealYear>')
+  for (const [day, expected] of [[19, 0], [20, 1]] as const) {
+    await rm(aptPath('11111'), { force: true })
+    const { fetcher } = web({ apt: (_c, ym) => new Response(ym === '202512' ? on('작년', day) : xml([])) })
+    await run(fetcher)
+    expect((await readApt('11111')).complexes).toHaveLength(expected)
+  }
+})
+
+test('이전 거래가 모두 1년을 넘긴 지역은 0건을 받아들인다', async () => {
+  await setRegions('11111')
+  await writeApt('11111', '2026-12-13T00:00:00Z', {
+    complexes: [{ name: '옛', dong: '동', jibun: '1', units: [{ area: 84, price: 1, floor: 1, ym: '2025-11' }] }],
+  })
+  expect((await run(web({ apt: () => new Response(xml([])) }).fetcher)).failedRegions).toEqual([])
+  expect((await readApt('11111')).complexes).toEqual([])
 })

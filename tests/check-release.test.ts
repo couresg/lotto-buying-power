@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, test } from 'vitest'
-import { checkRelease } from '../scripts/check-release.ts'
+import { checkRelease, checkSiteUrl } from '../scripts/check-release.ts'
 import { summarize } from '../src/shared/prize.ts'
 import fixture from './fixtures/draws-1206-1255.json'
 
@@ -36,4 +36,11 @@ test('50회가 아닌 당첨금과 빈 차량 목록을 알린다', async () => 
   await put('lotto.json', { ...summarize(fixture, 'x'), draws: [] })
   await put('cars.json', [])
   expect(checkRelease(dir)).toEqual([expect.stringContaining('lotto.json'), expect.stringContaining('cars.json')])
+})
+
+test('공유 이미지에 쓸 사이트 주소가 없으면 막는다', () => {
+  expect(checkSiteUrl(undefined)).toEqual([expect.stringContaining('VITE_SITE_URL')])
+  expect(checkSiteUrl('http://localhost:5173')).toHaveLength(1)
+  expect(checkSiteUrl('https://a.pages.dev/')).toHaveLength(1)
+  expect(checkSiteUrl('https://a.pages.dev')).toEqual([])
 })
