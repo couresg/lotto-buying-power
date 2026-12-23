@@ -17,8 +17,8 @@ test('살 수 있는 곳: 금액 이하인 평형만 단지별로 묶고, 하나
 test('지역 전체: 모든 평형을 보여주고 살 수 있는지 평형마다 판단한다', () => {
   const groups = listGroups([complex('가', 100), complex('나', 900, 501, 200, 60)], 100, 2, 'all')
   expect(prices(groups)).toEqual([['나', 900, 501, 200, 60], ['가', 100]])
-  expect(groups[0]!.units.map((u) => [u.affordable, u.more, u.count])).toEqual([
-    [false, 7, 0], [false, 4, 0], [true, 0, 1], [true, 0, 3],
+  expect(groups[0]!.units.map((u) => [u.affordable, u.shortage, u.count])).toEqual([
+    [false, 700, 0], [false, 301, 0], [true, 0, 1], [true, 0, 3],
   ])
 })
 
@@ -28,10 +28,11 @@ test('단지는 보이는 평형 중 가장 비싼 값 순이다', () => {
   expect(prices(listGroups(list, 100, 1, 'all'))).toEqual([['가', 900, 50], ['나', 90]])
 })
 
-test('평형 옆 문구: 못 사면 더 필요한 개수, 사면 채 수', () => {
-  expect(unitLabel({ affordable: false, more: 10, count: 0 })).toBe('10개 더 필요')
-  expect(unitLabel({ affordable: true, more: 0, count: 1 })).toBe('살 수 있음')
-  expect(unitLabel({ affordable: true, more: 0, count: 3 })).toBe('3채 살 수 있음')
+test('평형 옆 문구: 못 사면 더 필요한 금액, 사면 채 수', () => {
+  expect(unitLabel({ affordable: false, shortage: 14_383_579_420, count: 0 })).toBe('143.8억 더 필요')
+  expect(unitLabel({ affordable: false, shortage: 35_000_000, count: 0 })).toBe('3,500만 더 필요')
+  expect(unitLabel({ affordable: true, shortage: 0, count: 1 })).toBe('살 수 있음')
+  expect(unitLabel({ affordable: true, shortage: 0, count: 3 })).toBe('3채 살 수 있음')
 })
 
 test('가격이 같으면 단지명, 동, 지번 순이다', () => {
