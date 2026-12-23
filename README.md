@@ -1,0 +1,40 @@
+# 로또 1등 되면 뭘 살 수 있을까?
+
+최근 50회 로또 1등 당첨금의 세후 평균으로, 1등 1개~5개 금액에 살 수 있는 아파트와 차량을 보여주는 사이트입니다.
+
+## 공개하기 (처음 한 번)
+
+1. **실거래가 인증키 받기**: [공공데이터포털](https://www.data.go.kr/data/15126468/openapi.do)에서 "국토교통부_아파트 매매 실거래가 상세 자료" 활용을 신청합니다. 하루 조회 한도가 4,000건 이상인지 확인합니다.
+2. **GitHub에 올리기**: 저장소를 만들고 `main` 브랜치에 코드를 올립니다.
+3. **인증키 등록**: 저장소의 Settings > Secrets and variables > Actions에서 이름을 `MOLIT_API_KEY`로 하고 **디코딩된(Decoding) 인증키**를 넣습니다. 키는 코드나 문서에 적지 않습니다.
+4. **첫 수집**: 저장소의 Actions > "매주 데이터 갱신" > Run workflow를 누릅니다. 모든 지역을 처음 받을 때는 시간이 걸립니다.
+5. **Cloudflare Pages 연결**: Workers & Pages에서 Pages 프로젝트를 만들고 저장소를 연결합니다.
+   - 빌드 명령: `npm run build`
+   - 출력 폴더: `dist`
+   - 환경 변수: `NODE_VERSION` = `24`, `VITE_SITE_URL` = `https://프로젝트이름.pages.dev`
+
+그다음부터는 매주 일요일(한국 시간 08:17, 실패하면 12:17과 18:17)에 자동으로 갱신되고 배포됩니다. 지역 자료가 하나라도 없거나 예시 데이터가 섞여 있으면 빌드가 실패하고 이전 사이트가 유지됩니다.
+
+## 내 컴퓨터에서 보기
+
+Node.js 24 이상이 필요합니다.
+
+```bash
+npm install
+npm run sample   # 강남구, 강서구, 의정부시의 예시 아파트 자료 생성
+npm run dev
+```
+
+실제 자료를 받으려면 환경 변수 `MOLIT_API_KEY`를 넣고 `npm run collect`를 실행합니다. 예시 자료는 실제 자료로 바뀝니다. 예시 자료(`public/data/apartments`)를 커밋하지 않도록 주의하세요.
+
+## 직접 고쳐야 하는 자료
+
+- **차량 가격**: `public/data/cars.json`. 자동으로 갱신되지 않습니다. 가격을 바꾸면 출처(`source`)와 확인일(`checkedAt`)도 바꿉니다. 분류마다 `representative: true`는 하나여야 합니다.
+- **지역 목록**: 행정구역이 바뀌면 [행정표준코드관리시스템](https://www.code.go.kr/)에서 법정동코드 전체자료를 받아 압축을 풀고 `node scripts/build-regions.ts <파일 경로>`를 실행합니다. 나뉘거나 합쳐진 지역의 옛 코드는 `scripts/lib/regions.ts`에 있습니다.
+
+## 검사
+
+```bash
+npm test
+npm run typecheck
+```
