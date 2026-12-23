@@ -9,7 +9,10 @@
   "scripts": {
     "dev": "vite",
     "test": "vitest run",
-    "typecheck": "tsc"
+    "typecheck": "tsc",
+    "collect": "node scripts/collect.ts",
+    "sample": "node scripts/sample.ts",
+    "build": "npm run typecheck && node scripts/check-release.ts && vite build"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
