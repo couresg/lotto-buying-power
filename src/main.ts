@@ -2,12 +2,13 @@ import { createLatest } from './latest.ts'
 import { investTexts, message, renderApartments, renderPicker, renderSummary } from './render.ts'
 import { investAmount, RATES } from './shared/invest.ts'
 import type { ApartmentFile, LottoFile, Region } from './shared/types.ts'
-import { MONEY_MAX, parseState, toSearch, type MoneyKey, type State } from './state.ts'
+import { cleanQuery, MONEY_MAX, parseState, toSearch, type MoneyKey, type State } from './state.ts'
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const picker = $('picker')
 const sido = $<HTMLSelectElement>('sido')
 const sigungu = $<HTMLSelectElement>('sigungu')
+const search = $<HTMLInputElement>('search')
 const views = document.querySelectorAll<HTMLButtonElement>('[data-view]')
 const moneyInputs = document.querySelectorAll<HTMLInputElement>('[data-money]')
 
@@ -95,7 +96,7 @@ function drawApartments() {
     update({ page: to })
     $('apt-title').focus({ preventScroll: true })
     $('apt-title').scrollIntoView({ block: 'start' })
-  })
+  }, () => update({ view: 'all', page: 1 }))
   $('apartments').replaceChildren(...nodes)
   if (page !== state.page) {
     state = { ...state, page }
@@ -123,6 +124,7 @@ function draw(regionChanged: boolean) {
   drawPicker()
   drawMoneyInputs()
   drawInvest()
+  if (cleanQuery(search.value) !== state.q) search.value = state.q
   for (const button of views) button.setAttribute('aria-pressed', String(button.dataset.view === state.view))
   if (regions.length === 0) return
   if (regionChanged) {
@@ -168,11 +170,18 @@ async function start() {
   await loadRegions()
 }
 
-sido.addEventListener('change', () => update({ region: regions.find((r) => r.sido === sido.value)!.id, page: 1 }))
-sigungu.addEventListener('change', () => update({ region: sigungu.value, page: 1 }))
+sido.addEventListener('change', () => update({ region: regions.find((r) => r.sido === sido.value)!.id, page: 1, q: '' }))
+sigungu.addEventListener('change', () => update({ region: sigungu.value, page: 1, q: '' }))
 for (const button of views) {
   button.addEventListener('click', () => update({ view: button.dataset.view as State['view'], page: 1 }))
 }
+search.addEventListener('input', () => {
+  const q = cleanQuery(search.value)
+  if (!state || q === state.q) return
+  state = { ...state, q, page: 1 }
+  history.replaceState(null, '', toSearch(state))
+  drawApartments()
+})
 for (const input of moneyInputs) {
   input.addEventListener('input', () => readMoney(input))
   input.addEventListener('change', () => { if (state) drawMoneyInputs() })

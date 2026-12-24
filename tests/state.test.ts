@@ -4,7 +4,7 @@ import { parseState, toSearch } from '../src/state.ts'
 
 const ids = new Set(['11680', '41150'])
 const money = { put: null, deposit: RATES.deposit, etf: RATES.etf, saving: RATES.saving, monthly: 100 }
-const base = { n: 1, region: '11680', view: 'buy', page: 1, ...money }
+const base = { n: 1, region: '11680', view: 'buy', page: 1, q: '', ...money }
 
 test('값이 없거나 잘못되면 기본값을 쓴다', () => {
   expect(parseState('', ids)).toEqual(base)
@@ -13,7 +13,7 @@ test('값이 없거나 잘못되면 기본값을 쓴다', () => {
 })
 
 test('주소로 바꿨다가 되돌리면 같다', () => {
-  const state = { n: 3, region: '41150', view: 'all', page: 4, ...money } as const
+  const state = { n: 3, region: '41150', view: 'all', page: 4, q: '한양 4', ...money } as const
   expect(parseState(toSearch(state), ids)).toEqual(state)
   const changed = { ...state, put: 100_000, deposit: 2.75, etf: 0, saving: 4, monthly: 50 }
   expect(parseState(toSearch(changed), ids)).toEqual(changed)
@@ -28,4 +28,9 @@ test('돈 굴리기 값은 바꾼 것만 주소에 넣고, 잘못된 값은 기�
   expect(toSearch(parseState('', ids))).toBe('?n=1&region=11680&view=buy&page=1')
   expect(toSearch({ ...parseState('', ids), put: 0 })).toContain('put=0')
   expect(parseState('?put=-1&deposit=99&etf=abc&saving=&monthly=1.5', ids)).toEqual(base)
+})
+
+test('검색어는 앞뒤 빈칸을 빼고 30자까지만 받는다', () => {
+  expect(parseState(`?q=${encodeURIComponent('  한양  ')}`, ids).q).toBe('한양')
+  expect(parseState(`?q=${'a'.repeat(99)}`, ids).q).toHaveLength(30)
 })

@@ -8,6 +8,8 @@ export interface State {
   region: string
   view: View
   page: number
+  /** 아파트 이름 검색어 */
+  q: string
   /** 넣을 돈(만 원). null이면 당첨금 전부 */
   put: number | null
   /** 연 금리와 분배율(%) */
@@ -40,6 +42,8 @@ function integer(value: string | null, max: number): number {
   return Number.isInteger(number) && number >= 1 && number <= max ? number : 1
 }
 
+export const cleanQuery = (text: string) => text.trim().slice(0, 30).trim()
+
 /** 지역 목록을 아직 못 받았으면 regionIds에 null을 넣는다. 형식만 맞으면 지역을 그대로 둔다. */
 export function parseState(search: string, regionIds: Set<string> | null): State {
   const params = new URLSearchParams(search)
@@ -50,6 +54,7 @@ export function parseState(search: string, regionIds: Set<string> | null): State
     region: known ? region : DEFAULT_REGION,
     view: params.get('view') === 'all' ? 'all' : 'buy',
     page: integer(params.get('page'), Number.MAX_SAFE_INTEGER),
+    q: cleanQuery(params.get('q') ?? ''),
     put: money(params, 'put'),
     deposit: money(params, 'deposit')!,
     etf: money(params, 'etf')!,
@@ -59,8 +64,9 @@ export function parseState(search: string, regionIds: Set<string> | null): State
 }
 
 export function toSearch(state: State): string {
-  const { n, region, view, page } = state
+  const { n, region, view, page, q } = state
   const params = new URLSearchParams({ n: String(n), region, view, page: String(page) })
+  if (q) params.set('q', q)
   for (const key of MONEY_KEYS) if (state[key] !== MONEY_DEFAULTS[key]) params.set(key, String(state[key]))
   return `?${params}`
 }

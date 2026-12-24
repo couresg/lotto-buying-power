@@ -1,6 +1,7 @@
 import { affordability, cheapest, listGroups, mapUrl, MAX_WINS, paginate, unitLabel, type Group, type UnitRow } from './shared/apartments.ts'
 import { formatPrice, formatPyeong, formatWon } from './shared/format.ts'
 import { investAmount, lumpSum, savings } from './shared/invest.ts'
+import { searchComplexes } from './shared/search.ts'
 import type { ApartmentFile, LottoFile, Region } from './shared/types.ts'
 import type { State } from './state.ts'
 
@@ -20,10 +21,10 @@ export function h<K extends keyof HTMLElementTagNameMap>(
 
 const ball = (n: number, on = true) => h('span', { className: `ball t${n}${on ? ' on' : ''}` }, String(n))
 
-export function message(text: string, retry?: () => void): HTMLElement {
+export function message(text: string, retry?: () => void, label = '다시 시도'): HTMLElement {
   return h('div', { className: 'message' },
     h('p', null, text),
-    retry ? h('button', { type: 'button', onclick: retry }, '다시 시도') : null)
+    retry ? h('button', { type: 'button', onclick: retry }, label) : null)
 }
 
 export function renderPicker(average: number, selected: number, onPick: (n: number) => void): HTMLElement[] {
@@ -105,7 +106,7 @@ function renderPages(page: number, pages: number, onPage: (page: number) => void
 
 /** 목록을 그리고, 범위를 바로잡은 쪽 번호를 돌려준다. */
 export function renderApartments(
-  file: ApartmentFile, region: Region, average: number, state: State, onPage: (page: number) => void,
+  file: ApartmentFile, region: Region, average: number, state: State, onPage: (page: number) => void, onShowAll: () => void,
 ): { nodes: HTMLElement[]; page: number } {
   const { complexes } = file
   const { n, view } = state
@@ -114,6 +115,20 @@ export function renderApartments(
   if (file.sample) nodes.push(h('p', { className: 'sample' }, '예시 데이터입니다. 실제 아파트와 가격이 아닙니다.'))
   if (complexes.length === 0) return { nodes: [...nodes, message('최근 1년 거래 없음')], page: 1 }
 
+  if (state.q) {
+    const found = searchComplexes(complexes, state.q)
+    const groups = listGroups(found, average, n, view)
+    if (found.length === 0) {
+      return { nodes: [...nodes, message(`"${state.q}"에 맞는 아파트가 이 지역에 없어요. 최근 1년 안에 거래된 곳만 나옵니다.`)], page: 1 }
+    }
+    if (groups.length === 0) {
+      const text = `"${state.q}"에 맞는 아파트가 ${found.length.toLocaleString('ko-KR')}곳 있지만 ${formatWon(budget)}으로 살 수 있는 곳은 없어요.`
+      return { nodes: [...nodes, message(text, onShowAll, '얼마가 더 필요한지 보기')], page: 1 }
+    }
+    nodes.push(h('p', { className: 'lead' }, `"${state.q}" 검색 결과 ${groups.length.toLocaleString('ko-KR')}곳`))
+    return renderGroups(nodes, groups, region, state.page, onPage)
+  }
+
   const count = affordability(complexes, budget)
   const [homes, total, affordable] = [count.complexes, count.total, count.affordable].map((v) => v.toLocaleString('ko-KR'))
   nodes.push(h('p', { className: 'lead' },
@@ -121,13 +136,20 @@ export function renderApartments(
       ? `이 지역은 다 살 수 있어요 (${homes}개 단지, ${total}개 평형)`
       : `${homes}개 단지, ${total}개 평형 중 ${affordable}개(${count.label})를 살 수 있어요`))
 
-  const { items, page, pages } = paginate(listGroups(complexes, average, n, view), state.page)
-  if (items.length === 0) {
+  const groups = listGroups(complexes, average, n, view)
+  if (groups.length === 0) {
     const low = cheapest(complexes)!
     nodes.push(message(
       `가장 싼 곳은 ${low.complex.name} ${low.unit.area}㎡, ${formatPrice(low.unit.price)}입니다. ${formatWon(low.unit.price - budget)} 부족해요.`))
-    return { nodes, page }
+    return { nodes, page: 1 }
   }
+  return renderGroups(nodes, groups, region, state.page, onPage)
+}
+
+function renderGroups(
+  nodes: HTMLElement[], groups: Group[], region: Region, wanted: number, onPage: (page: number) => void,
+) {
+  const { items, page, pages } = paginate(groups, wanted)
   nodes.push(h('ol', { className: 'rows', start: (page - 1) * 10 + 1 }, ...items.map((group) => complexRow(group, region))))
   const nav = renderPages(page, pages, onPage)
   if (nav) nodes.push(nav)

@@ -107,6 +107,9 @@ select { width: 100%; min-height: 48px; padding: 0 12px; border: 1px solid var(-
 .views button { min-height: 44px; padding: 0; border: 0; border-bottom: 4px solid transparent; background: none; color: var(--soft); }
 .views [aria-pressed='true'] { border-color: var(--ink); color: var(--ink); font-weight: 600; }
 
+.search { display: grid; gap: 4px; margin: 0 0 16px; font-size: 0.875rem; color: var(--soft); }
+.search input { width: 100%; min-height: 48px; padding: 0 12px; border: 1px solid var(--soft); border-radius: 6px; background: var(--paper); color: var(--ink); font: inherit; font-size: 1rem; }
+.search input::placeholder { color: var(--soft); }
 .lead { margin: 0 0 8px; font-size: 1.1rem; }
 .sample { margin: 0 0 12px; padding: 8px 12px; background: var(--ink); color: var(--paper); }
 
