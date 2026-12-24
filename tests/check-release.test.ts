@@ -13,7 +13,6 @@ beforeEach(async () => {
   await mkdir(join(dir, 'apartments'))
   await put('lotto.json', summarize(fixture, 'x'))
   await put('regions.json', [{ id: '11680', sido: '서울특별시', name: '강남구' }])
-  await put('cars.json', [{ name: '차' }])
   await put('apartments/11680.json', { regionId: '11680', updatedAt: 'x', complexes: [] })
 })
 afterEach(() => rm(dir, { recursive: true, force: true }))
@@ -32,10 +31,9 @@ test('빠진 지역 파일을 알린다', async () => {
   expect(checkRelease(dir)).toEqual([expect.stringContaining('11680')])
 })
 
-test('50회가 아닌 당첨금과 빈 차량 목록을 알린다', async () => {
+test('50회가 아닌 당첨금을 알린다', async () => {
   await put('lotto.json', { ...summarize(fixture, 'x'), draws: [] })
-  await put('cars.json', [])
-  expect(checkRelease(dir)).toEqual([expect.stringContaining('lotto.json'), expect.stringContaining('cars.json')])
+  expect(checkRelease(dir)).toEqual([expect.stringContaining('lotto.json')])
 })
 
 test('공유 이미지에 쓸 사이트 주소가 없으면 막는다', () => {

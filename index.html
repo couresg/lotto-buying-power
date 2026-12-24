@@ -4,11 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>로또 1등 되면 뭘 살 수 있을까?</title>
-    <meta name="description" content="최근 50회 로또 1등 세후 평균으로 우리 동네 아파트와 차를 어디까지 살 수 있는지 봅니다." />
+    <meta name="description" content="최근 50회 로또 1등 세후 평균으로 우리 동네 아파트를 어디까지 살 수 있는지, 예금에 넣으면 이자가 얼마인지 봅니다." />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="ko_KR" />
     <meta property="og:title" content="로또 1등 되면 뭘 살 수 있을까?" />
-    <meta property="og:description" content="1등 1개부터 5개까지, 우리 동네 아파트와 차를 어디까지 살 수 있는지 확인해 보세요." />
+    <meta property="og:description" content="1등 1개부터 5개까지, 우리 동네 아파트를 어디까지 살 수 있는지, 이자로 한 달에 얼마를 쓸 수 있는지 확인해 보세요." />
     <meta property="og:url" content="%VITE_SITE_URL%/" />
     <meta property="og:image" content="%VITE_SITE_URL%/og.png" />
     <meta property="og:image:width" content="1200" />
@@ -42,9 +42,37 @@
         <div id="apartments" aria-live="polite"></div>
       </section>
 
-      <section class="cars" aria-labelledby="car-title">
-        <h2 id="car-title">차량</h2>
-        <div id="cars"></div>
+      <section class="invest" aria-labelledby="invest-title">
+        <h2 id="invest-title">만약 굴린다면</h2>
+        <label class="put">넣을 돈 <span class="field"><input data-money="put" type="number" inputmode="decimal" min="0" step="any" /> 억 원</span></label>
+        <div class="portions" role="group" aria-label="당첨금에서 넣을 비율">
+          <button type="button" data-share="0.1">10%</button>
+          <button type="button" data-share="0.5">50%</button>
+          <button type="button" data-share="1">전부</button>
+        </div>
+        <p id="rest" class="rest"></p>
+
+        <div class="plan">
+          <h3>예금에 넣으면</h3>
+          <label>연 <input data-money="deposit" type="number" inputmode="decimal" min="0" max="20" step="any" aria-label="예금 연 금리" /> %</label>
+          <strong id="deposit-month"></strong>
+          <span id="deposit-year"></span>
+        </div>
+        <div class="plan">
+          <h3>배당 ETF에 넣으면</h3>
+          <label>연 <input data-money="etf" type="number" inputmode="decimal" min="0" max="30" step="any" aria-label="ETF 연 분배율" /> %</label>
+          <strong id="etf-month"></strong>
+          <span id="etf-year"></span>
+          <p>분배금은 ETF가 나눠주는 돈입니다. 정해진 금액이 아니고 원금도 오르내립니다.</p>
+        </div>
+        <p id="more-tax" class="more-tax"></p>
+        <div class="plan">
+          <h3>적금을 따로 든다면</h3>
+          <label>연 <input data-money="saving" type="number" inputmode="decimal" min="0" max="20" step="any" aria-label="적금 연 금리" /> %</label>
+          <strong id="saving-year"></strong>
+          <span id="saving-paid"></span>
+          <label class="monthly">매달 <input data-money="monthly" type="number" inputmode="numeric" min="0" max="1000" step="1" aria-label="적금에 매달 넣을 돈, 만 원" /> 만 원씩 1년</label>
+        </div>
       </section>
     </main>
 
@@ -60,11 +88,13 @@
         <li>아파트는 실제 거래된 가격이며 현재 매물 가격이 아닙니다. 최근 1년 거래에서 평형마다 가장 최근 가격을 썼고, 취소된 거래와 직거래는 뺐습니다.</li>
         <li>최근 1년간 거래가 없는 단지와 평형은 나오지 않습니다.</li>
         <li>평수는 전용면적 기준이라 흔히 말하는 분양 평수보다 작습니다. 예를 들어 전용 84㎡는 25평으로 나옵니다.</li>
-        <li>차량은 시작 가격입니다. 하이퍼카는 해외 가격을 원화로 바꾼 값입니다.</li>
-        <li>취득세, 중개 수수료, 차량 등록비는 포함하지 않았습니다.</li>
+        <li>이자와 분배금은 세금 15.4%를 뗀 금액입니다. 1년 합계가 2,000만 원을 넘으면 다른 소득과 합쳐 세금을 더 낼 수 있고, 이 부분은 계산하지 않았습니다.</li>
+        <li>예금 기본 금리는 한국은행이 발표한 2026년 10월 은행 평균(3.62%)을 참고했습니다. 적금은 예금과 같게 두었고, ETF는 국내 고배당 ETF의 최근 분배율(5%대)을 참고했습니다. 모두 직접 바꿀 수 있습니다.</li>
+        <li>예금과 적금은 원금과 이자를 합쳐 금융회사마다 1억 원까지 보호됩니다. ETF는 보호되지 않습니다.</li>
+        <li>취득세와 중개 수수료는 포함하지 않았습니다.</li>
         <li>재미로 보는 자료이며 투자나 구매를 권하지 않습니다.</li>
       </ul>
-      <p>출처: 동행복권, 국토교통부 아파트 매매 실거래가, 각 차량 이름에 연결된 페이지</p>
+      <p>출처: 동행복권, 국토교통부 아파트 매매 실거래가, 한국은행</p>
       <p id="freshness"></p>
     </footer>
     <script type="module" src="/src/main.ts"></script>

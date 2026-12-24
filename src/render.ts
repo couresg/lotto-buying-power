@@ -1,7 +1,7 @@
 import { affordability, cheapest, listGroups, MAX_WINS, paginate, unitLabel, type Group, type UnitRow } from './shared/apartments.ts'
-import { pickCars, type CarPick } from './shared/cars.ts'
 import { formatPrice, formatPyeong, formatWon } from './shared/format.ts'
-import type { ApartmentFile, Car, LottoFile } from './shared/types.ts'
+import { investAmount, lumpSum, savings } from './shared/invest.ts'
+import type { ApartmentFile, LottoFile } from './shared/types.ts'
 import type { State } from './state.ts'
 
 type Child = Node | string | null
@@ -132,19 +132,23 @@ export function renderApartments(
   return { nodes, page }
 }
 
-function carRow({ car, count }: CarPick): HTMLElement {
-  return h('li', null,
-    h('a', { className: 'name', href: car.source, target: '_blank', rel: 'noopener noreferrer' }, car.name),
-    h('span', { className: 'count' }, count > 0 ? `${count.toLocaleString('ko-KR')}대` : '아직 부족'),
-    h('span', { className: 'detail' }, `${car.category}, ${formatPrice(car.price)}${car.note ? ` (${car.note})` : ''}`))
-}
+const won = (value: number) => (value === 0 ? '0원' : formatWon(value))
 
-export function renderCars(cars: Car[], budget: number): HTMLElement[] {
-  const { top, byCategory } = pickCars(cars, budget)
-  return [
-    h('h3', null, '살 수 있는 가장 비싼 차'),
-    h('ul', { className: 'rows' }, ...top.map(carRow)),
-    h('h3', null, '종류별로 산다면'),
-    h('ul', { className: 'rows' }, ...byCategory.map(carRow)),
-  ]
+/** 돈 굴리기 결과. 입력 칸은 index.html에 있고, 여기서는 자리마다 넣을 글만 만든다. */
+export function investTexts(state: State, budget: number) {
+  const amount = investAmount(state.put, budget)
+  const deposit = lumpSum(amount, state.deposit)
+  const etf = lumpSum(amount, state.etf)
+  const saving = savings(state.monthly * 10_000, state.saving)
+  return {
+    'rest': amount === budget ? '당첨금을 전부 넣어요' : `당첨금에서 ${won(budget - amount)}이 남아요`,
+    'deposit-year': `1년 이자 ${won(deposit.year)}`,
+    'deposit-month': `한 달 ${won(deposit.month)}`,
+    'etf-year': `1년 분배금 ${won(etf.year)}`,
+    'etf-month': `한 달 ${won(etf.month)}`,
+    'saving-paid': `1년 동안 넣는 돈 ${won(saving.paid)}`,
+    'saving-year': `이자 ${won(saving.year)}`,
+    'more-tax': deposit.taxedMore || etf.taxedMore
+      ? '이자나 분배금이 1년에 2,000만 원을 넘으면 세금이 더 붙어 실제로 받는 돈은 줄 수 있어요.' : '',
+  }
 }

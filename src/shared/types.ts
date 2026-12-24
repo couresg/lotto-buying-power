@@ -47,15 +47,3 @@ export interface ApartmentFile {
   sample?: true
   complexes: Complex[]
 }
-
-export interface Car {
-  name: string
-  category: string
-  price: number
-  representative: boolean
-  /** 가격 기준이 특별할 때만 쓴다(예: 해외 가격 환산) */
-  note?: string
-  source: string
-  /** YYYY-MM-DD */
-  checkedAt: string
-}

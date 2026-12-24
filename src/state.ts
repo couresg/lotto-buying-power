@@ -1,4 +1,5 @@
 import { MAX_WINS, type View } from './shared/apartments.ts'
+import { RATES } from './shared/invest.ts'
 
 export const DEFAULT_REGION = '11680'
 
@@ -7,6 +8,31 @@ export interface State {
   region: string
   view: View
   page: number
+  /** 넣을 돈(만 원). null이면 당첨금 전부 */
+  put: number | null
+  /** 연 금리와 분배율(%) */
+  deposit: number
+  etf: number
+  saving: number
+  /** 적금에 매달 넣을 돈(만 원) */
+  monthly: number
+}
+
+export type MoneyKey = 'put' | 'deposit' | 'etf' | 'saving' | 'monthly'
+
+export const MONEY_DEFAULTS: Pick<State, MoneyKey> = {
+  put: null, deposit: RATES.deposit, etf: RATES.etf, saving: RATES.saving, monthly: 100,
+}
+export const MONEY_MAX: Record<MoneyKey, number> = { put: 10_000_000, deposit: 20, etf: 30, saving: 20, monthly: 1000 }
+const MONEY_KEYS = Object.keys(MONEY_MAX) as MoneyKey[]
+
+/** 돈은 만 원, 금리는 0.01% 단위만 받는다. 0은 되고 빈 값은 안 된다. */
+function money(params: URLSearchParams, key: MoneyKey): number | null {
+  const text = params.get(key)
+  const value = Number(text)
+  const whole = key === 'put' || key === 'monthly'
+  if (!text || !(value >= 0 && value <= MONEY_MAX[key]) || (whole && !Number.isInteger(value))) return MONEY_DEFAULTS[key]
+  return Math.round(value * 100) / 100
 }
 
 function integer(value: string | null, max: number): number {
@@ -24,9 +50,17 @@ export function parseState(search: string, regionIds: Set<string> | null): State
     region: known ? region : DEFAULT_REGION,
     view: params.get('view') === 'all' ? 'all' : 'buy',
     page: integer(params.get('page'), Number.MAX_SAFE_INTEGER),
+    put: money(params, 'put'),
+    deposit: money(params, 'deposit')!,
+    etf: money(params, 'etf')!,
+    saving: money(params, 'saving')!,
+    monthly: money(params, 'monthly')!,
   }
 }
 
-export function toSearch({ n, region, view, page }: State): string {
-  return `?${new URLSearchParams({ n: String(n), region, view, page: String(page) })}`
+export function toSearch(state: State): string {
+  const { n, region, view, page } = state
+  const params = new URLSearchParams({ n: String(n), region, view, page: String(page) })
+  for (const key of MONEY_KEYS) if (state[key] !== MONEY_DEFAULTS[key]) params.set(key, String(state[key]))
+  return `?${params}`
 }

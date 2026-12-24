@@ -1,13 +1,15 @@
 import { createLatest } from './latest.ts'
-import { message, renderApartments, renderCars, renderPicker, renderSummary } from './render.ts'
-import type { ApartmentFile, Car, LottoFile, Region } from './shared/types.ts'
-import { parseState, toSearch, type State } from './state.ts'
+import { investTexts, message, renderApartments, renderPicker, renderSummary } from './render.ts'
+import { investAmount, RATES } from './shared/invest.ts'
+import type { ApartmentFile, LottoFile, Region } from './shared/types.ts'
+import { MONEY_MAX, parseState, toSearch, type MoneyKey, type State } from './state.ts'
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const picker = $('picker')
 const sido = $<HTMLSelectElement>('sido')
 const sigungu = $<HTMLSelectElement>('sigungu')
 const views = document.querySelectorAll<HTMLButtonElement>('[data-view]')
+const moneyInputs = document.querySelectorAll<HTMLInputElement>('[data-money]')
 
 async function load<T>(path: string): Promise<T> {
   const res = await fetch(`/data/${path}`)
@@ -17,7 +19,6 @@ async function load<T>(path: string): Promise<T> {
 
 let lotto: LottoFile
 let regions: Region[] = []
-let cars: Car[] | null = null
 let state: State
 let shown: ApartmentFile | null = null
 const latest = createLatest()
@@ -32,8 +33,7 @@ function option(value: string, text: string): HTMLOptionElement {
 function drawFreshness() {
   const parts = [`당첨금 ${lotto.fromDraw}~${lotto.toDraw}회`]
   if (shown) parts.push(`아파트 ${day(shown.updatedAt)} 갱신`)
-  const checked = cars?.map((c) => c.checkedAt).sort()[0]
-  if (checked) parts.push(`차량 가격 ${day(checked)} 확인`)
+  parts.push(`기본 금리 ${day(RATES.checkedAt)} 확인`)
   $('freshness').textContent = `기준: ${parts.join(', ')}`
 }
 
@@ -45,8 +45,38 @@ function drawPicker() {
   if (focused >= 0) (picker.children[focused] as HTMLElement).focus()
 }
 
-function drawCars() {
-  if (cars) $('cars').replaceChildren(...renderCars(cars, lotto.netAverage * state.n))
+/** 입력 칸에는 억 원으로 보여주고 주소에는 만 원으로 저장한다. */
+const PER_EOK = 10_000
+
+function drawMoneyInputs() {
+  const budget = lotto.netAverage * state.n
+  for (const input of moneyInputs) {
+    const key = input.dataset.money as MoneyKey
+    if (key !== 'put') input.value = String(state[key])
+    else {
+      const amount = investAmount(state.put, budget)
+      input.value = String(Number((amount / 100_000_000).toFixed(amount === budget ? 1 : 4)))
+    }
+  }
+}
+
+function drawInvest() {
+  for (const [id, text] of Object.entries(investTexts(state, lotto.netAverage * state.n))) $(id).textContent = text
+}
+
+/** 입력 중에는 칸을 다시 쓰지 않고 결과만 바꾼다. 뒤로 가기 기록도 늘리지 않는다. */
+function setMoney(change: Partial<Pick<State, MoneyKey>>) {
+  if (!state) return
+  state = { ...state, ...change }
+  history.replaceState(null, '', toSearch(state))
+  drawInvest()
+}
+
+function readMoney(input: HTMLInputElement) {
+  const key = input.dataset.money as MoneyKey
+  const value = Math.min(Math.max(0, Number(input.value) || 0) * (key === 'put' ? PER_EOK : 1), MONEY_MAX[key])
+  const whole = key === 'put' || key === 'monthly'
+  setMoney({ [key]: whole ? Math.round(value) : Math.round(value * 100) / 100 })
 }
 
 function drawRegionPicker() {
@@ -90,7 +120,8 @@ async function loadApartments() {
 
 function draw(regionChanged: boolean) {
   drawPicker()
-  drawCars()
+  drawMoneyInputs()
+  drawInvest()
   for (const button of views) button.setAttribute('aria-pressed', String(button.dataset.view === state.view))
   if (regions.length === 0) return
   if (regionChanged) {
@@ -107,16 +138,6 @@ function update(change: Partial<State>) {
   state = next
   history.pushState(null, '', toSearch(state))
   draw(regionChanged)
-}
-
-async function loadCars() {
-  try {
-    cars = await load<Car[]>('cars.json')
-    drawCars()
-    drawFreshness()
-  } catch {
-    $('cars').replaceChildren(message('차량 가격을 불러오지 못했습니다.', loadCars))
-  }
 }
 
 async function loadRegions() {
@@ -143,13 +164,26 @@ async function start() {
   }
   state = parseState(location.search, null)
   drawFreshness()
-  await Promise.all([loadCars(), loadRegions()])
+  await loadRegions()
 }
 
 sido.addEventListener('change', () => update({ region: regions.find((r) => r.sido === sido.value)!.id, page: 1 }))
 sigungu.addEventListener('change', () => update({ region: sigungu.value, page: 1 }))
 for (const button of views) {
   button.addEventListener('click', () => update({ view: button.dataset.view as State['view'], page: 1 }))
+}
+for (const input of moneyInputs) {
+  input.addEventListener('input', () => readMoney(input))
+  input.addEventListener('change', () => { if (state) drawMoneyInputs() })
+}
+for (const button of document.querySelectorAll<HTMLButtonElement>('[data-share]')) {
+  button.addEventListener('click', () => {
+    if (!state) return
+    const share = Number(button.dataset.share)
+    // 천만 원 단위로 맞춰 칸에 깔끔한 숫자가 나오게 한다.
+    setMoney({ put: share === 1 ? null : Math.round((lotto.netAverage * state.n * share) / 10_000_000) * 1000 })
+    drawMoneyInputs()
+  })
 }
 window.addEventListener('popstate', () => {
   if (!state) return
