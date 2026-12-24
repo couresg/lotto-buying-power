@@ -1,4 +1,5 @@
 import { affordability, cheapest, listGroups, mapUrl, MAX_WINS, paginate, unitLabel, type Group, type UnitRow } from './shared/apartments.ts'
+import { applyConditions, placeText } from './shared/conditions.ts'
 import { formatPrice, formatPyeong, formatWon } from './shared/format.ts'
 import { investAmount, lumpSum, savings } from './shared/invest.ts'
 import { searchComplexes } from './shared/search.ts'
@@ -67,6 +68,7 @@ function complexRow({ complex, units }: Group, region: Region): HTMLElement {
         className: 'name', href: mapUrl(region, complex), target: '_blank', rel: 'noopener noreferrer', title: '네이버 지도에서 보기',
       }, complex.name),
       h('span', { className: 'detail' }, complex.dong)),
+    h('p', { className: 'place' }, placeText(complex)),
     h('ul', { className: 'units' }, ...units.slice(0, UNITS_SHOWN).map(unitRow)),
     rest.length > 0
       ? h('details', null,
@@ -106,20 +108,28 @@ function renderPages(page: number, pages: number, onPage: (page: number) => void
 
 /** 목록을 그리고, 범위를 바로잡은 쪽 번호를 돌려준다. */
 export function renderApartments(
-  file: ApartmentFile, region: Region, average: number, state: State, onPage: (page: number) => void, onShowAll: () => void,
+  file: ApartmentFile, region: Region, average: number, state: State, onPage: (page: number) => void,
+  onShowAll: () => void, onClear: () => void,
 ): { nodes: HTMLElement[]; page: number } {
-  const { complexes } = file
+  const complexes = applyConditions(file.complexes, state.near)
   const { n, view } = state
   const budget = average * n
   const nodes: HTMLElement[] = []
   if (file.sample) nodes.push(h('p', { className: 'sample' }, '예시 데이터입니다. 실제 아파트와 가격이 아닙니다.'))
-  if (complexes.length === 0) return { nodes: [...nodes, message('최근 1년 거래 없음')], page: 1 }
+  if (file.complexes.length === 0) return { nodes: [...nodes, message('최근 1년 거래 없음')], page: 1 }
+  if (complexes.length === 0) {
+    return { nodes: [...nodes, message('고른 조건에 모두 맞는 아파트가 이 지역에 없어요.', onClear, '조건 빼기')], page: 1 }
+  }
 
   if (state.q) {
     const found = searchComplexes(complexes, state.q)
     const groups = listGroups(found, average, n, view)
     if (found.length === 0) {
-      return { nodes: [...nodes, message(`"${state.q}"에 맞는 아파트가 이 지역에 없어요. 최근 1년 안에 거래된 곳만 나옵니다.`)], page: 1 }
+      const hidden = searchComplexes(file.complexes, state.q).length
+      const nothing = hidden > 0
+        ? message(`"${state.q}"에 맞는 아파트가 ${hidden.toLocaleString('ko-KR')}곳 있지만 고른 조건에는 맞지 않아요.`, onClear, '조건 빼기')
+        : message(`"${state.q}"에 맞는 아파트가 이 지역에 없어요. 최근 1년 안에 거래된 곳만 나옵니다.`)
+      return { nodes: [...nodes, nothing], page: 1 }
     }
     if (groups.length === 0) {
       const text = `"${state.q}"에 맞는 아파트가 ${found.length.toLocaleString('ko-KR')}곳 있지만 ${formatWon(budget)}으로 살 수 있는 곳은 없어요.`
@@ -129,18 +139,19 @@ export function renderApartments(
     return renderGroups(nodes, groups, region, state.page, onPage)
   }
 
+  const chosen = state.near.length > 0
   const count = affordability(complexes, budget)
   const [homes, total, affordable] = [count.complexes, count.total, count.affordable].map((v) => v.toLocaleString('ko-KR'))
   nodes.push(h('p', { className: 'lead' },
     count.affordable === count.total
-      ? `이 지역은 다 살 수 있어요 (${homes}개 단지, ${total}개 평형)`
-      : `${homes}개 단지, ${total}개 평형 중 ${affordable}개(${count.label})를 살 수 있어요`))
+      ? `${chosen ? '조건에 맞는 곳은' : '이 지역은'} 다 살 수 있어요 (${homes}개 단지, ${total}개 평형)`
+      : `${chosen ? '조건에 맞는 ' : ''}${homes}개 단지, ${total}개 평형 중 ${affordable}개(${count.label})를 살 수 있어요`))
 
   const groups = listGroups(complexes, average, n, view)
   if (groups.length === 0) {
     const low = cheapest(complexes)!
     nodes.push(message(
-      `가장 싼 곳은 ${low.complex.name} ${low.unit.area}㎡, ${formatPrice(low.unit.price)}입니다. ${formatWon(low.unit.price - budget)} 부족해요.`))
+      `${chosen ? '조건에 맞는 곳 중 ' : ''}가장 싼 곳은 ${low.complex.name} ${low.unit.area}㎡, ${formatPrice(low.unit.price)}입니다. ${formatWon(low.unit.price - budget)} 부족해요.`))
     return { nodes, page: 1 }
   }
   return renderGroups(nodes, groups, region, state.page, onPage)

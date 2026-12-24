@@ -31,6 +31,10 @@ npm run dev
 
 - **기본 금리**: `src/shared/invest.ts`의 `RATES`. 자동으로 갱신되지 않습니다. 바꾸면 확인일(`checkedAt`)과 `index.html` 아래쪽의 출처 설명도 바꿉니다.
 - **아파트 정식 이름**: 실거래가 자료의 짧은 이름(예: 현대)을 정식 이름(예: 신수현대아파트)으로 바꾸는 `scripts/data/full-names.json`. 1년에 한 번 [한국부동산원 공동주택 단지 식별정보_기본정보](https://www.data.go.kr/data/15106861/fileData.do)의 CSV를 받아 `node scripts/build-names.ts <파일 경로>`를 실행합니다. 새로 지은 아파트는 그때까지 실거래가 자료의 이름으로 나옵니다.
+- **역, 초등학교, 세대수, 지은 연도**: `scripts/data/places.json`. 1년에 한 번 아래 세 파일을 받아 `node scripts/build-places.ts <단지.zip> <역.xlsx> <학교.csv>`를 실행하고, `index.html` 아래쪽의 자료 시기도 바꿉니다.
+  - 단지: [한국부동산원 공동주택 단지 연계정보](https://www.bigdata-realestate.kr/rebpp/usr/prd/prdInfoDetail.do?req_productId=1)의 최신 연도 SHP (로그인 필요, 압축은 풀지 않음)
+  - 역: [도시철도역사정보](https://data.kric.go.kr/rips/M_01_01/detail.do?id=32) XLSX. 빠져 있는 GTX-A 역은 `scripts/build-places.ts`에 직접 넣었습니다. 새 노선이 열리면 빠진 역이 있는지 확인합니다.
+  - 학교: [전국초중등학교위치표준데이터](https://www.data.go.kr/data/15021148/standard.do) CSV
 - **지역 목록**: 행정구역이 바뀌면 [행정표준코드관리시스템](https://www.code.go.kr/)에서 법정동코드 전체자료를 받아 압축을 풀고 `node scripts/build-regions.ts <파일 경로>`를 실행합니다. 나뉘거나 합쳐진 지역의 옛 코드는 `scripts/lib/regions.ts`에 있습니다.
 
 ## 검사

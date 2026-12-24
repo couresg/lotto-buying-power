@@ -1,4 +1,5 @@
 import { MAX_WINS, type View } from './shared/apartments.ts'
+import { CONDITIONS, type Condition } from './shared/conditions.ts'
 import { RATES } from './shared/invest.ts'
 
 export const DEFAULT_REGION = '11680'
@@ -10,6 +11,8 @@ export interface State {
   page: number
   /** 아파트 이름 검색어 */
   q: string
+  /** 고른 조건. 항상 CONDITIONS 순서다 */
+  near: readonly Condition[]
   /** 넣을 돈(만 원). null이면 당첨금 전부 */
   put: number | null
   /** 연 금리와 분배율(%) */
@@ -55,6 +58,7 @@ export function parseState(search: string, regionIds: Set<string> | null): State
     view: params.get('view') === 'all' ? 'all' : 'buy',
     page: integer(params.get('page'), Number.MAX_SAFE_INTEGER),
     q: cleanQuery(params.get('q') ?? ''),
+    near: CONDITIONS.filter((key) => params.get('near')?.split(',').includes(key)),
     put: money(params, 'put'),
     deposit: money(params, 'deposit')!,
     etf: money(params, 'etf')!,
@@ -64,9 +68,10 @@ export function parseState(search: string, regionIds: Set<string> | null): State
 }
 
 export function toSearch(state: State): string {
-  const { n, region, view, page, q } = state
+  const { n, region, view, page, q, near } = state
   const params = new URLSearchParams({ n: String(n), region, view, page: String(page) })
   if (q) params.set('q', q)
+  if (near.length > 0) params.set('near', near.join(','))
   for (const key of MONEY_KEYS) if (state[key] !== MONEY_DEFAULTS[key]) params.set(key, String(state[key]))
   return `?${params}`
 }

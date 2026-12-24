@@ -6,6 +6,7 @@ import { dealsForRegion, toComplexes } from './lib/aggregate.ts'
 import { fetchDraws, nextLottoFile } from './lib/lotto-source.ts'
 import { createMolit, QuotaError, type Deal } from './lib/molit.ts'
 import { withFullNames, type Names } from './lib/names.ts'
+import { withPlaces, type Places } from './lib/places.ts'
 import { expectedLatestDraw, lastSundayStart, oneYearAgo, recentMonths } from './lib/time.ts'
 
 /** 1년 전 날짜가 달 중간이어도 빠지지 않게 13개 달을 조회한다. */
@@ -18,6 +19,7 @@ interface Options {
   fetcher: typeof fetch
   key?: string | undefined
   names?: Names
+  places?: Places
 }
 
 async function readJson<T>(path: string): Promise<T | null> {
@@ -46,7 +48,7 @@ async function collectLotto({ dataDir, now, fetcher }: Options): Promise<boolean
   return latest >= expected
 }
 
-async function collectApartments({ dataDir, now, fetcher, key, names = {} }: Options): Promise<string[]> {
+async function collectApartments({ dataDir, now, fetcher, key, names = {}, places = {} }: Options): Promise<string[]> {
   const regions = (await readJson<Region[]>(join(dataDir, 'regions.json'))) ?? []
   const path = (id: string) => join(dataDir, 'apartments', `${id}.json`)
   await mkdir(join(dataDir, 'apartments'), { recursive: true })
@@ -91,7 +93,8 @@ async function collectApartments({ dataDir, now, fetcher, key, names = {} }: Opt
       }
       try {
         const deals = dealsForRegion(region, await load(region.codes), await load(region.legacyCodes))
-        const complexes = withFullNames(region.id, toComplexes(deals.filter((d) => d.date >= since)), names)
+        const found = toComplexes(deals.filter((d) => d.date >= since))
+        const complexes = withFullNames(region.id, withPlaces(region.id, found, places), names)
         const hadRecent = prev?.complexes.some((c) => c.units.some((u) => u.ym > since.slice(0, 7)))
         if (complexes.length === 0 && hadRecent && !prev?.sample) {
           throw new Error('거래가 있던 지역인데 0건을 받았습니다')
@@ -126,6 +129,7 @@ if (import.meta.main) {
     fetcher: fetch,
     key: process.env.MOLIT_API_KEY?.trim() || undefined,
     names: (await readJson<Names>(fileURLToPath(new URL('data/full-names.json', import.meta.url)))) ?? {},
+    places: (await readJson<Places>(fileURLToPath(new URL('data/places.json', import.meta.url)))) ?? {},
   })
   console.log(`당첨금: ${lottoOk ? '최신' : '미완료'} / 갱신하지 못한 지역: ${failedRegions.length}곳`)
   if (!lottoOk || failedRegions.length) process.exitCode = 1

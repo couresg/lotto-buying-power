@@ -1,5 +1,6 @@
 import { createLatest } from './latest.ts'
 import { investTexts, message, renderApartments, renderPicker, renderSummary } from './render.ts'
+import { CONDITIONS, type Condition } from './shared/conditions.ts'
 import { investAmount, RATES } from './shared/invest.ts'
 import type { ApartmentFile, LottoFile, Region } from './shared/types.ts'
 import { cleanQuery, MONEY_MAX, parseState, toSearch, type MoneyKey, type State } from './state.ts'
@@ -10,6 +11,7 @@ const sido = $<HTMLSelectElement>('sido')
 const sigungu = $<HTMLSelectElement>('sigungu')
 const search = $<HTMLInputElement>('search')
 const views = document.querySelectorAll<HTMLButtonElement>('[data-view]')
+const conditions = document.querySelectorAll<HTMLButtonElement>('[data-near]')
 const moneyInputs = document.querySelectorAll<HTMLInputElement>('[data-money]')
 
 async function load<T>(path: string): Promise<T> {
@@ -96,7 +98,7 @@ function drawApartments() {
     update({ page: to })
     $('apt-title').focus({ preventScroll: true })
     $('apt-title').scrollIntoView({ block: 'start' })
-  }, () => update({ view: 'all', page: 1 }))
+  }, () => update({ view: 'all', page: 1 }), () => update({ near: [], page: 1 }))
   $('apartments').replaceChildren(...nodes)
   if (page !== state.page) {
     state = { ...state, page }
@@ -126,6 +128,7 @@ function draw(regionChanged: boolean) {
   drawInvest()
   if (cleanQuery(search.value) !== state.q) search.value = state.q
   for (const button of views) button.setAttribute('aria-pressed', String(button.dataset.view === state.view))
+  for (const button of conditions) button.setAttribute('aria-pressed', String(state.near.includes(button.dataset.near as Condition)))
   if (regions.length === 0) return
   if (regionChanged) {
     drawRegionPicker()
@@ -174,6 +177,13 @@ sido.addEventListener('change', () => update({ region: regions.find((r) => r.sid
 sigungu.addEventListener('change', () => update({ region: sigungu.value, page: 1, q: '' }))
 for (const button of views) {
   button.addEventListener('click', () => update({ view: button.dataset.view as State['view'], page: 1 }))
+}
+for (const button of conditions) {
+  button.addEventListener('click', () => {
+    if (!state) return
+    const near = CONDITIONS.filter((key) => (key === button.dataset.near) !== state.near.includes(key))
+    update({ near, page: 1 })
+  })
 }
 search.addEventListener('input', () => {
   const q = cleanQuery(search.value)

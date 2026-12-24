@@ -33,12 +33,23 @@ export interface Unit {
   ym: string
 }
 
+/** 직선 거리로 가장 가까운 곳 */
+export interface Near {
+  name: string
+  m: number
+}
+
 export interface Complex {
   name: string
   dong: string
   jibun: string
   /** 가격 내림차순 */
   units: Unit[]
+  /** 아래 값은 한국부동산원 자료에 없는 단지면 비어 있다 */
+  homes?: number
+  year?: number
+  station?: Near
+  school?: Near
 }
 
 export interface ApartmentFile {

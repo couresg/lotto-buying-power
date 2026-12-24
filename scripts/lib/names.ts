@@ -36,7 +36,7 @@ export function fullName(name: string, officials: string[]): string {
   return name
 }
 
-function splitCsv(line: string): string[] {
+export function splitCsv(line: string): string[] {
   const cells: string[] = []
   let cell = ''
   let quoted = false
@@ -50,23 +50,30 @@ function splitCsv(line: string): string[] {
   return [...cells, cell]
 }
 
+/** 새 행정구역 코드와 옛 코드 모두에서 지역을 찾는다. */
+export const regionsByCode = (regions: Region[]) => Map.groupBy(
+  regions.flatMap((r) => [...r.codes, ...r.legacyCodes].map((code) => ({ code, id: r.id }))), (r) => r.code)
+
+/** "경기도 화성시 남양읍 신남리 1573" -> "남양읍 신남리|1573" */
+export function lotOf(address: string): string {
+  const words = address.trim().split(/\s+/)
+  const jibun = words.pop()
+  return `${/[읍면]$/.test(words.at(-2) ?? '') ? words.slice(-2).join(' ') : words.at(-1)}|${jibun}`
+}
+
 /** 한국부동산원 "공동주택 단지 식별정보_기본정보" CSV를 읽는다. */
 export function parseNames(csv: string, regions: Region[]): Names {
   const [header, ...lines] = csv.split(/\r?\n/)
   if (!header?.replace(/^\uFEFF/, '').startsWith(HEADER)) throw new Error('단지 이름 파일의 열 구성이 다릅니다')
-  const regionsByCode = Map.groupBy(
-    regions.flatMap((r) => [...r.codes, ...r.legacyCodes].map((code) => ({ code, id: r.id }))), (r) => r.code)
+  const codes = regionsByCode(regions)
 
   const lots = new Map<string, { region: string; lot: string; name: string; full: string }[]>()
   for (const line of lines) {
     if (!line) continue
     const [, parcel, address, name, ledger, road, kind] = splitCsv(line) as [string, string, string, string, string, string, string]
     if (kind !== APARTMENT || !name) continue
-    const words = address.trim().split(/\s+/)
-    const jibun = words.pop()
-    const dong = /[읍면]$/.test(words.at(-2) ?? '') ? words.slice(-2).join(' ') : words.at(-1)
-    for (const { id } of regionsByCode.get(parcel.slice(0, 5)) ?? []) {
-      const lot = `${dong}|${jibun}`
+    const lot = lotOf(address)
+    for (const { id } of codes.get(parcel.slice(0, 5)) ?? []) {
       const key = `${id}|${lot}`
       if (!lots.has(key)) lots.set(key, [])
       lots.get(key)!.push({ region: id, lot, name: name.trim(), full: fullName(name.trim(), [ledger, road]) })

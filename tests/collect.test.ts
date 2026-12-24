@@ -181,3 +181,10 @@ test('정식 이름을 알면 바꿔서 저장한다', async () => {
   await collect({ dataDir: dir, now, fetcher: web().fetcher, key: 'k', names: { 11111: { '동|1|새': '새아파트' } } })
   expect((await readApt('11111')).complexes[0]!.name).toBe('새아파트')
 })
+
+test('원래 이름으로 단지 정보를 찾은 뒤 정식 이름으로 바꾼다', async () => {
+  await setRegions('11111')
+  const places = { 11111: { '동|1': [{ name: '새', homes: 500, year: 2001 }, { name: '다른', homes: 1, year: 1990 }] } }
+  await collect({ dataDir: dir, now, fetcher: web().fetcher, key: 'k', names: { 11111: { '동|1|새': '새아파트' } }, places })
+  expect((await readApt('11111')).complexes[0]).toMatchObject({ name: '새아파트', homes: 500, year: 2001 })
+})
