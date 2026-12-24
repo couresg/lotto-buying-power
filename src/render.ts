@@ -1,7 +1,7 @@
-import { affordability, cheapest, listGroups, MAX_WINS, paginate, unitLabel, type Group, type UnitRow } from './shared/apartments.ts'
+import { affordability, cheapest, listGroups, mapUrl, MAX_WINS, paginate, unitLabel, type Group, type UnitRow } from './shared/apartments.ts'
 import { formatPrice, formatPyeong, formatWon } from './shared/format.ts'
 import { investAmount, lumpSum, savings } from './shared/invest.ts'
-import type { ApartmentFile, LottoFile } from './shared/types.ts'
+import type { ApartmentFile, LottoFile, Region } from './shared/types.ts'
 import type { State } from './state.ts'
 
 type Child = Node | string | null
@@ -58,11 +58,13 @@ function unitRow(row: UnitRow): HTMLElement {
     label ? h('span', { className: 'tag' }, label) : null)
 }
 
-function complexRow({ complex, units }: Group): HTMLElement {
+function complexRow({ complex, units }: Group, region: Region): HTMLElement {
   const rest = units.slice(UNITS_SHOWN)
   return h('li', { className: 'complex' },
     h('div', { className: 'title' },
-      h('span', { className: 'name' }, complex.name),
+      h('a', {
+        className: 'name', href: mapUrl(region, complex), target: '_blank', rel: 'noopener noreferrer', title: '네이버 지도에서 보기',
+      }, complex.name),
       h('span', { className: 'detail' }, complex.dong)),
     h('ul', { className: 'units' }, ...units.slice(0, UNITS_SHOWN).map(unitRow)),
     rest.length > 0
@@ -103,7 +105,7 @@ function renderPages(page: number, pages: number, onPage: (page: number) => void
 
 /** 목록을 그리고, 범위를 바로잡은 쪽 번호를 돌려준다. */
 export function renderApartments(
-  file: ApartmentFile, average: number, state: State, onPage: (page: number) => void,
+  file: ApartmentFile, region: Region, average: number, state: State, onPage: (page: number) => void,
 ): { nodes: HTMLElement[]; page: number } {
   const { complexes } = file
   const { n, view } = state
@@ -126,7 +128,7 @@ export function renderApartments(
       `가장 싼 곳은 ${low.complex.name} ${low.unit.area}㎡, ${formatPrice(low.unit.price)}입니다. ${formatWon(low.unit.price - budget)} 부족해요.`))
     return { nodes, page }
   }
-  nodes.push(h('ol', { className: 'rows', start: (page - 1) * 10 + 1 }, ...items.map(complexRow)))
+  nodes.push(h('ol', { className: 'rows', start: (page - 1) * 10 + 1 }, ...items.map((group) => complexRow(group, region))))
   const nav = renderPages(page, pages, onPage)
   if (nav) nodes.push(nav)
   return { nodes, page }

@@ -118,6 +118,7 @@ select { width: 100%; min-height: 48px; padding: 0 12px; border: 1px solid var(-
 .tag { display: flex; align-items: center; justify-content: flex-end; gap: 6px; font-size: 0.9rem; white-space: nowrap; }
 .rows > .complex { display: block; }
 .title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; margin-bottom: 4px; }
+a.name { color: inherit; text-decoration-color: var(--soft); text-underline-offset: 3px; }
 .units { margin: 0; padding: 0; list-style: none; }
 .units li { display: grid; grid-template-columns: 1fr auto; gap: 0 16px; padding: 6px 0; }
 .units .price { font-size: 1.15rem; }

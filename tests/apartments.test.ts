@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { affordability, cheapest, listGroups, paginate, unitLabel, type Group } from '../src/shared/apartments.ts'
+import { affordability, cheapest, listGroups, mapUrl, paginate, unitLabel, type Group } from '../src/shared/apartments.ts'
 import type { Complex } from '../src/shared/types.ts'
 
 const complex = (name: string, ...prices: number[]): Complex => ({
@@ -62,4 +62,16 @@ test('10개씩 나누고 범위를 벗어난 쪽은 끝으로 맞춘다', () => 
   expect(paginate(range(23), 999)).toEqual({ page: 3, pages: 3, items: [20, 21, 22] })
   expect(paginate(range(20), 2)).toMatchObject({ page: 2, pages: 2 })
   expect(paginate([], 1)).toEqual({ items: [], page: 1, pages: 1 })
+})
+
+test('네이버 지도는 단지 이름이 아니라 지번 주소로 연다', () => {
+  const at = (sido: string, name: string, dong: string, jibun: string) =>
+    decodeURIComponent(mapUrl({ sido, name }, { ...complex('가', 1), dong, jibun }))
+  expect(at('경기도', '의정부시', '신곡동', '669')).toBe('https://map.naver.com/p/search/경기도 의정부시 신곡동 669')
+  expect(at('세종특별자치시', '', '조치원읍 남리', '456')).toBe('https://map.naver.com/p/search/세종특별자치시 조치원읍 남리 456')
+  // 새 아파트는 정식 지번이 없어 이름으로 찾는다
+  expect(at('서울특별시', '강동구', '고덕동', 'BL-3-1')).toMatch(/고덕동 가$/)
+  expect(at('서울특별시', '강동구', '고덕동', '')).toMatch(/고덕동 가$/)
+  expect(at('서울특별시', '강동구', '고덕동', '산 12-3')).toMatch(/고덕동 산 12-3$/)
+  expect(mapUrl({ sido: '가', name: '' }, { ...complex('나', 1), dong: 'a/b?c', jibun: '1' })).not.toMatch(/a\/b\?/)
 })

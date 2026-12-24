@@ -1,5 +1,5 @@
 import { formatWon } from './format.ts'
-import type { Complex, Unit } from './types.ts'
+import type { Complex, Region, Unit } from './types.ts'
 
 export type View = 'buy' | 'all'
 export const MAX_WINS = 5
@@ -65,6 +65,14 @@ export function cheapest(complexes: Complex[]): { complex: Complex; unit: Unit }
     if (unit && (!best || unit.price < best.unit.price)) best = { complex, unit }
   }
   return best
+}
+
+/** 이름으로 찾으면 관리사무소나 상가가 섞여 나와서 지번 주소로 연다. */
+export function mapUrl(region: Pick<Region, 'sido' | 'name'>, complex: Complex): string {
+  // 새로 지은 곳은 지번이 비었거나 "BL-3-1" 같은 임시 번호라 이름으로 찾는다.
+  const place = /^(산\s*)?\d+(-\d+)?$/.test(complex.jibun) ? complex.jibun : complex.name
+  const address = [region.sido, region.name, complex.dong, place].filter(Boolean).join(' ')
+  return `https://map.naver.com/p/search/${encodeURIComponent(address)}`
 }
 
 export function paginate<T>(items: T[], page: number, size = 10): { items: T[]; page: number; pages: number } {

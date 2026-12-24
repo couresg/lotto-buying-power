@@ -89,8 +89,9 @@ function drawRegionPicker() {
 }
 
 function drawApartments() {
-  if (!shown) return
-  const { nodes, page } = renderApartments(shown, lotto.netAverage, state, (to) => {
+  const region = regions.find((r) => r.id === shown?.regionId)
+  if (!shown || !region) return
+  const { nodes, page } = renderApartments(shown, region, lotto.netAverage, state, (to) => {
     update({ page: to })
     $('apt-title').focus({ preventScroll: true })
     $('apt-title').scrollIntoView({ block: 'start' })
