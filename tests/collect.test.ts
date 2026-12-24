@@ -175,3 +175,9 @@ test('이전 거래가 모두 1년을 넘긴 지역은 0건을 받아들인다',
   expect((await run(web({ apt: () => new Response(xml([])) }).fetcher)).failedRegions).toEqual([])
   expect((await readApt('11111')).complexes).toEqual([])
 })
+
+test('정식 이름을 알면 바꿔서 저장한다', async () => {
+  await setRegions('11111')
+  await collect({ dataDir: dir, now, fetcher: web().fetcher, key: 'k', names: { 11111: { '동|1|새': '새아파트' } } })
+  expect((await readApt('11111')).complexes[0]!.name).toBe('새아파트')
+})

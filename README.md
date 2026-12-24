@@ -30,6 +30,7 @@ npm run dev
 ## 직접 고쳐야 하는 자료
 
 - **기본 금리**: `src/shared/invest.ts`의 `RATES`. 자동으로 갱신되지 않습니다. 바꾸면 확인일(`checkedAt`)과 `index.html` 아래쪽의 출처 설명도 바꿉니다.
+- **아파트 정식 이름**: 실거래가 자료의 짧은 이름(예: 현대)을 정식 이름(예: 신수현대아파트)으로 바꾸는 `scripts/data/full-names.json`. 1년에 한 번 [한국부동산원 공동주택 단지 식별정보_기본정보](https://www.data.go.kr/data/15106861/fileData.do)의 CSV를 받아 `node scripts/build-names.ts <파일 경로>`를 실행합니다. 새로 지은 아파트는 그때까지 실거래가 자료의 이름으로 나옵니다.
 - **지역 목록**: 행정구역이 바뀌면 [행정표준코드관리시스템](https://www.code.go.kr/)에서 법정동코드 전체자료를 받아 압축을 풀고 `node scripts/build-regions.ts <파일 경로>`를 실행합니다. 나뉘거나 합쳐진 지역의 옛 코드는 `scripts/lib/regions.ts`에 있습니다.
 
 ## 검사
